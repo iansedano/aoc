@@ -1,9 +1,6 @@
 import collections
 import itertools
 import math
-from pprint import pprint
-
-import peek
 
 
 def parse(puzzle_input):
@@ -14,9 +11,30 @@ def parse(puzzle_input):
 
 
 def part_1(parsed_input):
+    closest = get_sorted_distances(parsed_input)[0:1000]
+    circuits = DisjointSet(parsed_input)
+
+    for a, b, _ in closest:
+        circuits.connect(a, b)
+
+    top_three = circuits.get_top_three_circuits()
+    return math.prod(t[1] for t in top_three)
+
+
+def part_2(parsed_input):
+    closest = get_sorted_distances(parsed_input)
+    circuits = DisjointSet(parsed_input)
+
+    for a, b, _ in closest:
+        circuits.connect(a, b)
+        if circuits.get_number_of_circuits() == 1:
+            return a[0] * b[0]
+
+
+def get_sorted_distances(points):
     map = collections.defaultdict(dict)
 
-    for a, b in itertools.product(parsed_input, repeat=2):
+    for a, b in itertools.product(points, repeat=2):
         if a == b:
             continue
         if a in map[b]:
@@ -29,20 +47,7 @@ def part_1(parsed_input):
         for b, dist in map[a].items():
             pairs.append((a, b, dist))
 
-    closest = sorted(pairs, key=lambda x: x[2])[0:1000]
-
-    circuits = DisjointSet(parsed_input)
-
-    for a, b, _ in closest:
-        circuits.connect(a, b)
-
-    top_three = circuits.get_top_three_circuits()
-
-    return math.prod(t[1] for t in top_three)
-
-
-def part_2(parsed_input):
-    return
+    return sorted(pairs, key=lambda x: x[2])
 
 
 def distance(a, b):
@@ -81,6 +86,9 @@ class DisjointSet:
             reversed(sorted(self._parent.values(), key=lambda x: x[1]))
         )[0:3]
 
+    def get_number_of_circuits(self):
+        return len({val[0] for k, val in self._parent.items() if k == val[0]})
+
     def connect(self, a, b):
         parent_a = self._find(a)
         parent_b = self._find(b)
@@ -97,39 +105,3 @@ class DisjointSet:
         else:
             self._parent[parent_a] = (parent_b, size_a)
             self._parent[parent_b] = (parent_b, size_a + size_b)
-
-
-if __name__ == "__main__":
-
-    # ds = DisjointSet([1, 2, 3, 4, 5, 6, 7, 8, 9, 0])
-
-    # ds.connect(1, 3)
-    # ds.connect(6, 7)
-    # ds.connect(1, 6)
-
-    # print(ds._parent)
-
-    part_1(
-        [
-            (162, 817, 812),
-            (57, 618, 57),
-            (906, 360, 560),
-            (592, 479, 940),
-            (352, 342, 300),
-            (466, 668, 158),
-            (542, 29, 236),
-            (431, 825, 988),
-            (739, 650, 466),
-            (52, 470, 668),
-            (216, 146, 977),
-            (819, 987, 18),
-            (117, 168, 530),
-            (805, 96, 715),
-            (346, 949, 466),
-            (970, 615, 88),
-            (941, 993, 340),
-            (862, 61, 35),
-            (984, 92, 344),
-            (425, 690, 689),
-        ]
-    )
