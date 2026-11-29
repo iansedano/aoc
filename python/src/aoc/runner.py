@@ -8,6 +8,7 @@ from pprint import pp
 import peek
 from aocd import get_data
 
+from aoc.scaffold import scaffold
 from aoc.tools.time_perf import time_perf
 
 ACTIONS_NEEDING_DATA = {"solve", "parse", "input", "part1", "part2"}
@@ -18,6 +19,10 @@ def main():
 
     year, day_number = resolve_year_day(args.year, args.day)
     day = f"{day_number:02d}"
+
+    if args.action == "scaffold":
+        scaffold(day=day_number, year=year)
+        return
 
     solution_module = import_module(f"aoc.y_{year}.d_{day}")
 
@@ -184,6 +189,7 @@ def get_args():
             "test",
             "part1",
             "part2",
+            "scaffold",
         ],
     )
 
