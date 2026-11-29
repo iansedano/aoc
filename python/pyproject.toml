@@ -16,7 +16,7 @@ dependencies = [
 requires-python = ">=3.13"
 
 [project.scripts]
-aoc = "aoc.runner:main"
+iaoc = "aoc.runner:main"
 
 [build-system]
 requires = ["uv_build>=0.9.1,<0.10.0"]

@@ -1,6 +1,7 @@
 import argparse
 import builtins
 from contextlib import contextmanager
+from datetime import date
 from importlib import import_module
 from pprint import pp
 
@@ -9,13 +10,16 @@ from aocd import get_data
 
 from aoc.tools.time_perf import time_perf
 
+ACTIONS_NEEDING_DATA = {"solve", "parse", "input", "part1", "part2"}
+
 
 def main():
     args = get_args()
 
-    day = str(args.day) if args.day > 9 else f"0{args.day}"
+    year, day_number = resolve_year_day(args.year, args.day)
+    day = f"{day_number:02d}"
 
-    solution_module = import_module(f"aoc.y_{args.year}.d_{day}")
+    solution_module = import_module(f"aoc.y_{year}.d_{day}")
 
     if args.pretty_print:
         _print = pp
@@ -23,10 +27,17 @@ def main():
         _print = print
 
     data = None
-    if args.data == "main":
-        data = get_data(day=args.day, year=args.year)
-    elif args.data == "example":
-        data = solution_module.examples[args.example - 1][0]
+    if args.action in ACTIONS_NEEDING_DATA:
+        if args.data == "main":
+            data = get_data(day=day_number, year=year)
+        elif args.data == "example":
+            examples = solution_module.examples
+            if not 1 <= args.example <= len(examples):
+                raise SystemExit(
+                    f"No example {args.example} for {year} day {day_number} "
+                    f"({len(examples)} available): try -a examples"
+                )
+            data = examples[args.example - 1][0]
 
     if args.action == "solve":
         parsed_data, parse_time = run(solution_module.parse, data, args.debug)
@@ -47,6 +58,17 @@ def main():
         parsed_data, parse_time = run(solution_module.parse, data, args.debug)
         _print(parsed_data)
         _print(f"Parsed in {parse_time}")
+
+    elif args.action == "examples":
+        for i, (example_data, expected_1, expected_2) in enumerate(
+            solution_module.examples, 1
+        ):
+            flag = " (placeholder, not filled in)" if is_placeholder(
+                example_data, expected_1, expected_2
+            ) else ""
+            print(f"{"=" * 20} Example {i} {"=" * 20}{flag}")
+            print(example_data)
+            print(f"part_1: {expected_1}\tpart_2: {expected_2}")
 
     elif args.action == "input":
         _print(data)
@@ -70,6 +92,11 @@ def main():
             solution_module.examples, 1
         ):
             print(f"{"=" * 20} Test {i} {"=" * 20}")
+
+            if is_placeholder(data, expected_1, expected_2):
+                print("(skipped: placeholder example, not filled in)")
+                continue
+
             print(data)
 
             parsed_data, parse_time = run(
@@ -82,53 +109,82 @@ def main():
                     solution_module.part_1, parsed_data, args.debug
                 )
 
-                if part_1 == expected_1:
+                if expected_1 is None:
+                    print(f"Part 1: {part_1} in {time_part_1} (no expected answer)")
+                elif part_1 == expected_1:
                     print(f"Part 1: ✅ in {time_part_1}")
                 else:
                     print(f"Part 1: ❌ in {time_part_1}")
                     print(f"Expected: {expected_1}")
                     print(f"Got: {part_1}")
-            except Exception:
-                print("Part 1 failed")
+            except Exception as exc:
+                if args.debug:
+                    raise
+                print(f"Part 1: ❌ {type(exc).__name__}: {exc}")
 
             try:
                 part_2, time_part_2 = run(
                     solution_module.part_2, parsed_data, args.debug
                 )
-                if part_2 == expected_2:
+                if expected_2 is None:
+                    print(f"Part 2: {part_2} in {time_part_2} (no expected answer)")
+                elif part_2 == expected_2:
                     print(f"Part 2: ✅ in {time_part_2}")
                 else:
                     print(f"Part 2: ❌ in {time_part_2}")
                     print(f"Expected: {expected_2}")
                     print(f"Got: {part_2}")
-            except Exception:
-                print("Part 2 failed")
+            except Exception as exc:
+                if args.debug:
+                    raise
+                print(f"Part 2: ❌ {type(exc).__name__}: {exc}")
 
 
-def solve(solution_module, data, args, _print):
-    parsed_data, parse_time = run(solution_module.parse, data, args.debug)
+def is_placeholder(example_data, expected_1, expected_2):
+    return (
+        example_data.strip() == "..."
+        and expected_1 is None
+        and expected_2 is None
+    )
 
-    _print(f"Parsed in {parse_time}")
 
-    part_1, time_part_1 = run(solution_module.part_1, parsed_data, args.debug)
-    _print(f"Part 1: {part_1} in {time_part_1}")
+def resolve_year_day(year: int | None, day: int | None) -> tuple[int, int]:
+    today = date.today()
 
-    part_2, time_part_2 = run(solution_module.part_2, parsed_data, args.debug)
-    _print(f"Part 2: {part_2} in {time_part_2}")
+    if year is None:
+        if today.month != 12:
+            raise SystemExit(
+                "Pass YEAR and DAY, e.g. `iaoc 2026 5` "
+                "(defaults only apply in December)"
+            )
+        return today.year, today.day
+
+    if day is None:
+        return today.year, year
+
+    return year, day
 
 
 def get_args():
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("year", type=int)
-    parser.add_argument("day", type=int)
+    parser.add_argument("year", type=int, nargs="?")
+    parser.add_argument("day", type=int, nargs="?")
 
     parser.add_argument(
         "-a",
         "--action",
         default="solve",
         required=False,
-        choices=["solve", "parse", "input", "test", "part1", "part2"],
+        choices=[
+            "solve",
+            "parse",
+            "input",
+            "examples",
+            "test",
+            "part1",
+            "part2",
+        ],
     )
 
     parser.add_argument(
