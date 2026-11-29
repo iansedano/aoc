@@ -31,6 +31,15 @@ class Vec2:
             return Vec2(self.x - other[0], self.y - other[1])
         return Vec2(self.x - other.x, self.y - other.y)
 
+    def __mul__(self, other):
+        if isinstance(other, tuple):
+            if len(other) != 2:
+                raise TypeError
+            return Vec2(self.x * other[0], self.y * other[1])
+        if isinstance(other, int):
+            return Vec2(self.x * other, self.y * other)
+        return Vec2(self.x * other.x, self.y * other.y)
+
     def __eq__(self, other):
         if isinstance(other, tuple):
             if len(other) != 2:
