@@ -1,6 +1,6 @@
 [project]
 name = "aoc"
-version = "2024.1"
+version = "2026.1"
 dependencies = [
   "aocd",
   "pytest",

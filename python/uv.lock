@@ -20,7 +20,7 @@ wheels = [
 
 [[package]]
 name = "aoc"
-version = "2024.1"
+version = "2026.1"
 source = { editable = "." }
 dependencies = [
     { name = "aocd" },
