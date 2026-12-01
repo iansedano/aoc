@@ -3,6 +3,8 @@ import itertools
 from pprint import pprint
 
 import peek
+import plotly.graph_objects as go
+from shapely.geometry import JOIN_STYLE, LineString, Polygon
 
 from aoc.tools.grid import create_grid_dict_from_string
 
@@ -21,24 +23,21 @@ def part_1(parsed_input):
 
 def part_2(parsed_input):
     # peek(parsed_input)
-
-    green_tiles = []
-
-    for a, b in zip(parsed_input[:-1], parsed_input[1:]):
-        green_tiles.append(get_segment(a, b))
+    # visualize(parsed_input)
 
     sorted_rectangles = get_rectangles(parsed_input)
 
+    bounding_segments = get_bounding_segments(parsed_input)
+
     def is_rectangle_tiled(a, b):
 
-        if any(
-            is_segment_overlap(green_tile_segment, rect_segment)
-            for green_tile_segment in green_tiles
+        if all(
+            bounding_segments.contains(rect_segment)
             for rect_segment in get_perimeter(a, b)
         ):
-            return False
+            return True
 
-        return True
+        return False
 
     peek(len(sorted_rectangles))
     counter = 0
@@ -49,6 +48,35 @@ def part_2(parsed_input):
         if is_rectangle_tiled(rect[0], rect[1]):
             print(counter)
             return rect
+
+
+FOUR_CORNERS = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+
+
+def get_bounding_segments(points):
+    poly = Polygon(points)
+    expanded = poly.buffer(1, join_style=JOIN_STYLE.mitre)
+    return expanded
+
+
+def visualize(parsed_input):
+    x_points = [p[0] for p in parsed_input]
+    y_points = [p[1] for p in parsed_input]
+
+    fig = go.Figure(
+        data=go.Scattergl(
+            x=x_points,
+            y=y_points,
+            mode="lines+markers",
+            marker=dict(size=5, color="blue", opacity=0.8),
+        )
+    )
+    fig.update_yaxes(scaleanchor="x", scaleratio=1)
+    fig.show()
+
+
+def do_line_segments_overlap(segment_a, segment_b):
+    return LineString(segment_a).intersects(LineString(segment_b))
 
 
 def is_segment_overlap(segment_a, segment_b):
@@ -94,6 +122,9 @@ def is_segment_overlap(segment_a, segment_b):
 
 
 def get_segment(point_a, point_b):
+    """
+    Segment = (direction tuple, constant in non moving direction, (start, end))
+    """
     direction = get_direction(point_a, point_b)
 
     d_x, d_y = direction
@@ -108,10 +139,10 @@ def get_perimeter(point_a, point_b):
     bx, by = point_b
 
     return [
-        get_segment((ax, ay), (ax, by)),
-        get_segment((ax, by), (bx, by)),
-        get_segment((bx, by), (bx, ay)),
-        get_segment((bx, ay), (ax, ay)),
+        LineString([(ax, ay), (ax, by)]),
+        LineString([(ax, by), (bx, by)]),
+        LineString([(bx, by), (bx, ay)]),
+        LineString([(bx, ay), (ax, ay)]),
     ]
 
 

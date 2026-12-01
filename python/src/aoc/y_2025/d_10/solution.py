@@ -1,8 +1,11 @@
 import itertools
+from collections import deque
 from pprint import pprint
 
 import peek
 from bitarray import bitarray
+from sympy import Matrix, linsolve, symbols
+from z3 import Int, Optimize
 
 from aoc.tools.grid import create_grid_dict_from_string
 
@@ -18,7 +21,6 @@ def parse(puzzle_input):
             "".join("1" if c == "#" else "0" for c in machine[0].strip("[]"))
         )
         length = len(lights)
-        print(length)
         joltage = [int(n) for n in machine[-1].strip("{}").split(",")]
 
         buttons = [
@@ -37,33 +39,54 @@ def parse(puzzle_input):
 
 
 def part_1(parsed_input):
-    max_lights = 0
-    max_joltage = 0
-    max_buttons = 0
-    for lights_target, joltage, buttons in parsed_input:
 
-        peek(lights_target)
-        peek(buttons)
-
-        max_lights = (
-            len(lights_target)
-            if len(lights_target) > max_lights
-            else max_lights
-        )
-        max_joltage = (
-            len(joltage) if len(joltage) > max_joltage else max_joltage
-        )
-        max_buttons = (
-            len(buttons) if len(lights_target) > max_lights else max_lights
-        )
-
-    peek(max_lights)
-    peek(max_joltage)
-    peek(max_buttons)
+    return sum(solve_p1(target, buttons) for target, _, buttons in parsed_input)
 
 
 def part_2(parsed_input):
-    return
+    return sum(
+        solve_p2(
+            target,
+            [[i for i, d in enumerate(b) if d == 1] for b in buttons],
+        )
+        for _, target, buttons in parsed_input
+    )
+
+
+def solve_p2(target, buttons):
+    print(target, buttons)
+
+    matrix = []
+    for y in range(len(target)):
+        row = []
+        for x in range(len(buttons)):
+            if y in buttons[x]:
+                row.append(1)
+            else:
+                row.append(0)
+        matrix.append(row)
+
+    syms = symbols(f"x0:{len(buttons)}")
+    solution = linsolve((Matrix(matrix), Matrix(target)), syms)
+    print(sum(list(solution)[0]))
+
+
+def solve_p1(target, buttons):
+
+    starting_state = bitarray("".join("0" for _ in target))
+
+    queue = deque([(0, starting_state.copy())])
+
+    while queue:
+        presses, state = queue.popleft()
+        for button in buttons:
+            new_state = state ^ button
+            new_presses = presses + 1
+
+            if new_state == target:
+                return new_presses
+
+            queue.append((new_presses, new_state))
 
 
 if __name__ == "__main__":
