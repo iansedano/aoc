@@ -117,11 +117,10 @@ def main():
                 if expected_1 is None:
                     print(f"Part 1: {part_1} in {time_part_1} (no expected answer)")
                 elif part_1 == expected_1:
-                    print(f"Part 1: ✅ in {time_part_1}")
+                    print(f"Part 1: {part_1} ✅ in {time_part_1}")
                 else:
-                    print(f"Part 1: ❌ in {time_part_1}")
+                    print(f"Part 1: {part_1} ❌ in {time_part_1}")
                     print(f"Expected: {expected_1}")
-                    print(f"Got: {part_1}")
             except Exception as exc:
                 if args.debug:
                     raise
@@ -134,11 +133,10 @@ def main():
                 if expected_2 is None:
                     print(f"Part 2: {part_2} in {time_part_2} (no expected answer)")
                 elif part_2 == expected_2:
-                    print(f"Part 2: ✅ in {time_part_2}")
+                    print(f"Part 2: {part_2} ✅ in {time_part_2}")
                 else:
-                    print(f"Part 2: ❌ in {time_part_2}")
+                    print(f"Part 2: {part_2} ❌ in {time_part_2}")
                     print(f"Expected: {expected_2}")
-                    print(f"Got: {part_2}")
             except Exception as exc:
                 if args.debug:
                     raise
