@@ -46,7 +46,6 @@ def part_1(parsed_input):
 
 def part_2(parsed_input):
     barcodes = [[c if c != "?" else None for c in code] for code in parsed_input]
-    print(barcodes)
     barcode = list(itertools.chain(*barcodes))
     return min_seq(barcode)
 
