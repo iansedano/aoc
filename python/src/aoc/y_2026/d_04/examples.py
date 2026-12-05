@@ -1,0 +1,44 @@
+from collections import namedtuple
+from textwrap import dedent
+
+Example = namedtuple("Example", ["input", "part_1", "part_2"])
+
+examples = [
+    (
+        dedent(
+            """\
+        rgbrgbrgbr
+        ?rv
+        o??v???y
+        ??bg?v??
+        ??b?????
+        ???
+        """
+        ),
+        16,
+        None,
+    ),
+    (
+        dedent(
+            """\
+        rro??
+        ?g
+        ?g???
+        ??r?????
+        ??g?
+        ??
+        yy?v?o
+        ???v
+        b?g??
+        ?y??v?or
+        ????r?o
+        ??
+        ?????
+        ?r??v?r
+        """
+        ),
+        None,
+        16,
+    ),
+]
+
